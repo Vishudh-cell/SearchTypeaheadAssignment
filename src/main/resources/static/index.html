@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Typeahead System - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="glow-backdrop"></div>
+    <div class="dashboard-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="pulse-indicator online"></span>
+                <h1>Search Typeahead Engine</h1>
+                <span class="badge">v1.0.0</span>
+            </div>
+            <div class="system-status">
+                <div class="status-item">
+                    <span class="label">Database</span>
+                    <span class="val">H2 (Active)</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">Cache Nodes</span>
+                    <span class="val" id="status-nodes-count">3 Nodes</span>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btn-reset-metrics">Reset Metrics</button>
+            </div>
+        </header>
+
+        <!-- Main Grid Layout -->
+        <main class="dashboard-grid">
+            
+            <!-- LEFT PANEL: Search & Suggestions Interface -->
+            <section class="panel search-panel">
+                <div class="panel-header">
+                    <h2>Search Playground</h2>
+                    <span class="desc">Try searching, submitting, and comparing suggestion rankings.</span>
+                </div>
+
+                <div class="control-group">
+                    <label>Ranking Algorithm</label>
+                    <div class="toggle-container">
+                        <button class="toggle-btn active" id="toggle-mode-basic" data-mode="basic">
+                            <span class="title">Overall Popularity</span>
+                            <span class="subtitle">Sort by lifetime counts</span>
+                        </button>
+                        <button class="toggle-btn" id="toggle-mode-enhanced" data-mode="enhanced">
+                            <span class="title">Recency-Aware</span>
+                            <span class="subtitle">Decayed popularity + recency</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Typeahead Input Area -->
+                <div class="search-box-wrapper">
+                    <div class="search-input-container">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="search-input" placeholder="Type a search query (e.g. iphone, java)..." autocomplete="off" />
+                        <button class="btn btn-primary" id="btn-search-submit">Search</button>
+                    </div>
+                    <!-- Typeahead Dropdown -->
+                    <div class="typeahead-dropdown" id="typeahead-results" style="display: none;">
+                        <!-- Suggestions will be rendered here dynamically -->
+                    </div>
+                </div>
+
+                <!-- Trending / Suggestions Compare Section -->
+                <div class="comparator-container">
+                    <div class="comparator-header">
+                        <h3>Ranking Comparison</h3>
+                        <span class="help-tooltip" title="Shows how suggestions differ. Under 'Recency-Aware' mode, clicking search multiple times immediately boosts the query rank.">ℹ️ How it works</span>
+                    </div>
+                    
+                    <div class="comparator-grid">
+                        <div class="comparator-column">
+                            <h4 class="col-title basic-color">Overall Counts (Basic)</h4>
+                            <ul class="suggestion-list" id="list-compare-basic">
+                                <li class="empty-msg">Type a prefix to compare</li>
+                            </ul>
+                        </div>
+                        <div class="comparator-column">
+                            <h4 class="col-title enhanced-color">Recency-Aware (Enhanced)</h4>
+                            <ul class="suggestion-list" id="list-compare-enhanced">
+                                <li class="empty-msg">Type a prefix to compare</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trending Card -->
+                <div class="trending-card">
+                    <div class="card-header">
+                        <h3>🔥 Top Overall Trending</h3>
+                    </div>
+                    <ul class="trending-list" id="trending-searches">
+                        <!-- Top searches populated dynamically -->
+                    </ul>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Telemetry and Visualizations -->
+            <section class="panel telemetry-panel">
+                <!-- Navigation Tabs -->
+                <nav class="telemetry-tabs">
+                    <button class="tab-btn active" data-tab="tab-system-metrics">Telemetry Stats</button>
+                    <button class="tab-btn" data-tab="tab-hash-ring">Consistent Hashing</button>
+                    <button class="tab-btn" data-tab="tab-cache-nodes">Cache Nodes</button>
+                    <button class="tab-btn" data-tab="tab-batch-writes">Batch Writes</button>
+                </nav>
+
+                <div class="tab-content active" id="tab-system-metrics">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <span class="m-label">Cache Hit Rate</span>
+                            <span class="m-value" id="val-hit-rate">0.0%</span>
+                            <div class="m-bar"><div class="m-bar-fill" id="fill-hit-rate" style="width: 0%"></div></div>
+                        </div>
+                        <div class="metric-card">
+                            <span class="m-label">Database Read Count</span>
+                            <span class="m-value" id="val-db-reads">0</span>
+                            <span class="m-sub">Queries served from H2 DB</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="m-label">Database Write Count</span>
+                            <span class="m-value" id="val-db-writes">0</span>
+                            <span class="m-sub">Persisted rows in DB</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="m-label">Write Load Reduction</span>
+                            <span class="m-value" id="val-write-reduction">0.0%</span>
+                            <div class="m-bar"><div class="m-bar-fill" id="fill-write-reduction" style="width: 0%"></div></div>
+                        </div>
+                    </div>
+
+                    <!-- Latency Telemetry -->
+                    <div class="latency-container">
+                        <h3>API Response Latency</h3>
+                        <div class="latency-metrics">
+                            <div class="lat-val">
+                                <span class="num" id="latency-p50">0ms</span>
+                                <span class="label">P50 (Median)</span>
+                            </div>
+                            <div class="lat-val warning">
+                                <span class="num" id="latency-p95">0ms</span>
+                                <span class="label">P95 Latency</span>
+                            </div>
+                            <div class="lat-val danger">
+                                <span class="num" id="latency-p99">0ms</span>
+                                <span class="label">P99 Latency</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Debug Console -->
+                    <div class="debug-logs-card">
+                        <div class="logs-header">
+                            <h3>Real-time Routing Trace</h3>
+                            <button class="btn btn-secondary btn-xs" id="btn-clear-logs">Clear Logs</button>
+                        </div>
+                        <div class="logs-body" id="routing-trace-console">
+                            <div class="log-entry system">System initialized. Ready for routing traces.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Consistent Hashing SVG Ring -->
+                <div class="tab-content" id="tab-hash-ring">
+                    <div class="ring-layout">
+                        <div class="ring-visualizer">
+                            <svg id="svg-hash-ring" viewBox="0 0 400 400">
+                                <!-- Draw the circle ring -->
+                                <circle cx="200" cy="200" r="150" class="ring-track"></circle>
+                                <!-- Node markers and query mapping will be appended here via JS -->
+                                <g id="ring-virtual-nodes"></g>
+                                <g id="ring-active-nodes"></g>
+                                <g id="ring-query-pointer" style="display:none;">
+                                    <line x1="200" y1="200" x2="200" y2="50" class="pointer-line"></line>
+                                    <circle cx="200" cy="50" r="6" class="pointer-dot"></circle>
+                                </g>
+                                <text x="200" y="205" text-anchor="middle" class="ring-center-text">MD5 RING</text>
+                            </svg>
+                        </div>
+                        <div class="ring-legend">
+                            <h3>Hash Ring Legend</h3>
+                            <div class="legend-items">
+                                <div class="legend-item"><span class="color-box node1"></span> CacheNode-1 (Cyan)</div>
+                                <div class="legend-item"><span class="color-box node2"></span> CacheNode-2 (Purple)</div>
+                                <div class="legend-item"><span class="color-box node3"></span> CacheNode-3 (Orange)</div>
+                                <div class="legend-item"><span class="color-box active-pointer"></span> Current Hash Pointer (Green)</div>
+                            </div>
+                            <p class="legend-desc">Prefix strings are hashed (MD5) and mapped to the ring. The system traverses clockwise to locate the nearest virtual cache node responsible for storing the prefix results.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Cache Nodes Details -->
+                <div class="tab-content" id="tab-cache-nodes">
+                    <div class="nodes-list" id="cache-nodes-container">
+                        <!-- Cache node details loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Tab: Batch Writes buffer status -->
+                <div class="tab-content" id="tab-batch-writes">
+                    <div class="batch-write-layout">
+                        <div class="batch-headline">
+                            <h3>Aggregated Async Writes</h3>
+                            <p>To reduce disk write operations, search queries are accumulated in an in-memory queue. The queue aggregates duplicate searches before periodically flushing them to the database.</p>
+                        </div>
+
+                        <div class="buffer-status-box">
+                            <div class="buffer-bar-info">
+                                <span class="title">Queue Buffer status</span>
+                                <span class="val" id="buffer-size-val">0 items buffered</span>
+                            </div>
+                            <div class="buffer-progress-container">
+                                <div class="buffer-bar-fill" id="buffer-progress-bar" style="width: 0%"></div>
+                            </div>
+                            <div class="buffer-actions">
+                                <span class="info-text">Automatic flush every 5 seconds.</span>
+                                <button class="btn btn-primary btn-sm" id="btn-flush-buffer">Force Flush</button>
+                            </div>
+                        </div>
+
+                        <div class="aggregation-panel">
+                            <h3>Current Queue Contents</h3>
+                            <div class="aggregation-body" id="buffer-contents">
+                                <div class="empty-msg">No searches currently buffered. Search queries to fill.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notification container -->
+    <div class="toast-container" id="toast-box"></div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

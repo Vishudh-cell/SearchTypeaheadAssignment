@@ -1,0 +1,14 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.metadata
+bin/
+tmp/
+*.log
+*.zip
+*.tar.gz
+*.rar
